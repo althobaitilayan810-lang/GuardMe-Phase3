@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-canvas: #f5f7fa;
+  --color-stage: #e7edf3;
+  --color-surface: #ffffff;
+  --color-ink: #142033;
+  --color-muted: #5e6e80;
+  --color-line: #e2e8f0;
+  --color-navy: #14233b;
+  --color-navy-pressed: #0e1a2c;
+  --color-sos: #dc2f2f;
+  --color-sos-pressed: #b92424;
+}
+
+html {
+  height: 100%;
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100dvh;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+/* =================================
+   GuardMe - High Contrast Mode
+================================= */
+
+html.high-contrast {
+  color-scheme: light;
+
+  --color-canvas: #ffffff;
+  --color-stage: #ffffff;
+  --color-surface: #ffffff;
+  --color-ink: #000000;
+  --color-muted: #262626;
+  --color-line: #333333;
+  --color-navy: #000000;
+  --color-navy-pressed: #222222;
+  --color-sos: #b00000;
+  --color-sos-pressed: #800000;
+}
+
+html.high-contrast body {
+  background: #ffffff;
+  color: #000000;
+}
+
+html.high-contrast button,
+html.high-contrast input,
+html.high-contrast textarea,
+html.high-contrast select {
+  border-color: #000000;
+}
+
+html.high-contrast button:focus-visible,
+html.high-contrast input:focus-visible,
+html.high-contrast textarea:focus-visible,
+html.high-contrast select:focus-visible {
+  outline: 3px solid #005fcc;
+  outline-offset: 3px;
+}
+
+html.high-contrast input::placeholder,
+html.high-contrast textarea::placeholder {
+  color: #444444;
+  opacity: 1;
+}
+
+/* Automatic High Contrast Mode */
+
+html.high-contrast {
+  --color-canvas: #ffffff;
+  --color-stage: #ffffff;
+  --color-surface: #ffffff;
+  --color-ink: #000000;
+  --color-muted: #222222;
+  --color-line: #000000;
+  --color-navy: #000000;
+  --color-navy-pressed: #000000;
+  --color-sos: #a00000;
+  --color-sos-pressed: #700000;
+}
+
+html.high-contrast button,
+html.high-contrast input,
+html.high-contrast textarea,
+html.high-contrast select {
+  border-width: 2px;
+  border-color: #000000;
+}
+
+html.high-contrast :focus-visible {
+  outline: 3px solid #000000;
+  outline-offset: 3px;
+}
