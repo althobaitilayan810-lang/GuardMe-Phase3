@@ -1,6 +1,17 @@
 ﻿import { useState, useEffect, useRef } from 'react'
 import Card from '../../components/ui/Card'
 import { logFriction } from '../../utils/frictionLogger'
+import { db, auth, anonymousSignIn } from '../../firebase'
+import {
+  collection,
+  addDoc,
+  getDocs,
+  query,
+  where,
+  deleteDoc,
+  doc,
+  serverTimestamp
+} from 'firebase/firestore'
 
 
 
@@ -31,6 +42,46 @@ function activateSimplifiedUI(setSimplifiedUI) {
 }
 
 export default function ContactsPage() {
+  // Ensure the user is authenticated
+  async function ensureUserAuth() {
+    if (auth.currentUser) {
+      return auth.currentUser
+    }
+
+    const credential = await anonymousSignIn()
+    return credential.user
+  }
+
+  // Load contacts from Firebase
+  async function loadContacts() {
+    try {
+      const user = await ensureUserAuth()
+
+      const contactsQuery = query(
+        collection(db, 'trusted_contacts'),
+        where('userId', '==', user.uid)
+      )
+
+      const snapshot = await getDocs(contactsQuery)
+
+      const firebaseContacts = snapshot.docs.map((item) => ({
+        id: item.id,
+        name: item.data().name,
+        phone: item.data().phone,
+      }))
+
+      setContacts(firebaseContacts)
+
+      localStorage.setItem(
+        'guardme-contacts',
+        JSON.stringify(firebaseContacts)
+      )
+
+      console.log('Contacts loaded from Firebase successfully')
+    } catch (error) {
+      console.error('Failed to load contacts from Firebase:', error)
+    }
+  }
   const [contacts, setContacts] = useState(() => {
     try {
       return JSON.parse(
@@ -53,6 +104,12 @@ export default function ContactsPage() {
   const formOpenedAt = useRef(null)
   const nameInputRef = useRef(null)
   const phoneInputRef = useRef(null)
+
+    // Load contacts when the page opens
+  useEffect(() => {
+    loadContacts()
+  }, [])
+
 
   // Restore saved accessibility preferences
   useEffect(() => {
@@ -133,34 +190,41 @@ logFriction('high-contrast-deactivated', 'Trusted Contacts', {
 })
 }
 
-  // Add a trusted contact
-  function addContact(e) {
-    e.preventDefault()
+ // Add a trusted contact
+async function addContact(e) {
+  e.preventDefault()
 
-    if (!name.trim()) {
-      recordInputError(
-        'name',
-        'Please enter the contact name.'
-      )
-      return
-    }
+  if (!name.trim()) {
+    recordInputError('name', 'Please enter the contact name.')
+    return
+  }
 
-    if (!phone.trim()) {
-      recordInputError(
-        'phone',
-        'Please enter the phone number.'
-      )
-      return
-    }
+  if (!phone.trim()) {
+    recordInputError('phone', 'Please enter the phone number.')
+    return
+  }
 
+  try {
+    // Ensure the user is authenticated
+    const user = await ensureUserAuth()
+
+    // Save contact to Firebase
+    const docRef = await addDoc(collection(db, 'trusted_contacts'), {
+      userId: user.uid,
+      name: name.trim(),
+      phone: phone.trim(),
+      createdAt: serverTimestamp(),
+    })
+
+    // Use Firebase document ID
     const newContact = {
-      id: Date.now(),
+      id: docRef.id,
       name: name.trim(),
       phone: phone.trim(),
     }
 
+    // Update local state and localStorage
     const updated = [...contacts, newContact]
-
     setContacts(updated)
 
     localStorage.setItem(
@@ -174,27 +238,46 @@ logFriction('high-contrast-deactivated', 'Trusted Contacts', {
     errorCount.current = 0
     restoreNormalUI()
 
-  
-
     setName('')
     setPhone('')
     setError('')
     setErrorField('')
     setShowForm(false)
+
+  } catch (error) {
+    console.error('Failed to save contact to Firebase:', error)
+    setError('Unable to save contact. Please check your connection and try again.')
   }
+}
 
-  // Delete a contact
-  function deleteContact(id) {
-    const updated = contacts.filter(
-      (contact) => contact.id !== id
-    )
+  // Delete a trusted contact
+  async function deleteContact(id) {
+    try {
+      // Ensure the user is authenticated
+      const user = await ensureUserAuth()
 
-    setContacts(updated)
+      // Delete contact from Firebase
+      await deleteDoc(doc(db, 'trusted_contacts', id))
 
-    localStorage.setItem(
-      'guardme-contacts',
-      JSON.stringify(updated)
-    )
+      // Update local state
+      const updated = contacts.filter(
+        (contact) => contact.id !== id
+      )
+
+      setContacts(updated)
+
+      // Update localStorage
+      localStorage.setItem(
+        'guardme-contacts',
+        JSON.stringify(updated)
+      )
+
+      logFriction('contact-deleted', 'Trusted Contacts')
+
+    } catch (error) {
+      console.error('Failed to delete contact:', error)
+      setError('Unable to delete contact. Please try again.')
+    }
   }
 
   function openForm() {
